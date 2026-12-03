@@ -2,7 +2,9 @@ import { request } from "undici";
 import { canonicalizeUrl } from "@/lib/scrape/fetch-html";
 import type { LaunchSource, RawLaunch } from "./types";
 
-const ENDPOINT = "https://peerpush.net/api/v1/launches";
+// Needs a free API key (PEERPUSH_API_KEY) since late July 2026; without it
+// the API answers 401 and the source stops fetching.
+const ENDPOINT = "https://peerpush.net/api/v1/launches?limit=50";
 
 // PeerPush category allowlist for SaaS-relevant launches.
 // Categories that don't fit ShipBoost's audience (apparel, games, etc.) are excluded
@@ -51,7 +53,9 @@ type PeerPushLaunch = {
   name: string;
   tagline?: string | null;
   description?: string | null;
+  // Now a peerpush.com/r/... redirect; `domain` holds the product's own domain.
   websiteUrl: string;
+  domain?: string | null;
   peerpushUrl?: string;
   publishedAt: string;
   categories?: string[];
@@ -67,9 +71,11 @@ export class PeerPushSource implements LaunchSource {
   kind = "PEERPUSH" as const;
 
   async fetchSince(date: Date): Promise<RawLaunch[]> {
+    const apiKey = process.env.PEERPUSH_API_KEY;
+    if (!apiKey) throw new Error("PEERPUSH_API_KEY missing");
     const { statusCode, body } = await request(ENDPOINT, {
       method: "GET",
-      headers: { accept: "application/json", "user-agent": "ShipBoost-Outreach/1.0" },
+      headers: { accept: "application/json", "user-agent": "ShipBoost-Outreach/1.0", "x-peerpush-api-key": apiKey },
       headersTimeout: 10_000,
       bodyTimeout: 10_000,
     });
@@ -81,7 +87,9 @@ export class PeerPushSource implements LaunchSource {
     const out: RawLaunch[] = [];
 
     for (const item of items) {
-      if (!item.websiteUrl) continue;
+      // Prefer the product's own domain: websiteUrl is a PeerPush redirect now.
+      const website = item.domain ? `https://${item.domain.replace(/^https?:\/\//, "")}/` : item.websiteUrl;
+      if (!website) continue;
 
       // Date window — only launches inside the requested period.
       const publishedAt = new Date(item.publishedAt);
@@ -98,7 +106,7 @@ export class PeerPushSource implements LaunchSource {
       // Clean the website URL: PeerPush appends utm_source=peerpush&ref=peerpush.
       let cleanUrl: string;
       try {
-        const u = new URL(item.websiteUrl);
+        const u = new URL(website);
         u.searchParams.delete("ref");
         for (const k of [...u.searchParams.keys()]) {
           if (k.startsWith("utm_")) u.searchParams.delete(k);
@@ -110,7 +118,7 @@ export class PeerPushSource implements LaunchSource {
 
       // Sanity host filters.
       const host = new URL(cleanUrl).hostname;
-      if (host.endsWith("peerpush.net")) continue;
+      if (host.endsWith("peerpush.net") || host.endsWith("peerpush.com")) continue;
       if (host.endsWith("chrome.google.com")) continue;
       if (host.endsWith("apps.apple.com") || host.endsWith("play.google.com")) continue;
 

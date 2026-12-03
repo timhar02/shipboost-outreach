@@ -153,6 +153,13 @@ async function fetchCardsFromPage(url: string): Promise<CardRaw[]> {
       }
     }
 
+    // Card layout since ~Nov 2026: the anchor's own text is the name and the
+    // tagline is the element right after it.
+    if (!name) {
+      name = cleanName($el.text());
+      if (name) tagline = $el.nextAll().first().text().replace(/\s+/g, " ").trim();
+    }
+
     if (!name) return;
     seenSlugs.add(slug);
     cards.push({ slug, name, tagline });

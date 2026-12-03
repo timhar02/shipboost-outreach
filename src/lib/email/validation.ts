@@ -9,7 +9,28 @@ type AbstractApiResponse = {
   is_valid_format?: { value?: boolean };
 };
 
+// Throwaway inboxes pass the MX check but never reach a founder.
+const DISPOSABLE_DOMAINS =
+  /(^|\.)(boostmails\.com|mailinator\.com|guerrillamail\.(com|net|org)|sharklasers\.com|10minutemail\.(com|net)|temp-?mail\.(org|io|com)|tempmail\.(com|net|dev)|yopmail\.(com|fr|net)|trashmail\.(com|de)|getnada\.com|maildrop\.cc|dispostable\.com|throwawaymail\.com|fakeinbox\.com|mohmal\.com|emailondeck\.com|mintemail\.com)$/i;
+const FREE_PROVIDERS = /^(gmail|googlemail|yahoo|outlook|hotmail|live|icloud|aol|proton|protonmail)\.[a-z.]+$/i;
+// Placeholder names that sites leave in templates ("maya@gmail.com").
+const PLACEHOLDER_LOCALS = new Set([
+  "john", "jane", "johndoe", "janedoe", "john.doe", "jane.doe", "maya", "alex", "example", "test",
+  "you", "your", "yourname", "your.name", "name", "email", "youremail", "user", "username", "someone",
+]);
+
+/** Addresses not worth a send: throwaway inboxes and template placeholders. */
+export function junkAddressReason(email: string): string | null {
+  const [local = "", domain = ""] = email.toLowerCase().split("@");
+  if (DISPOSABLE_DOMAINS.test(domain) || /^(tmp|temp)\./.test(domain)) return "disposable_domain";
+  if (FREE_PROVIDERS.test(domain) && PLACEHOLDER_LOCALS.has(local)) return "placeholder_address";
+  return null;
+}
+
 export async function validateRecipientEmail(email: string): Promise<RecipientValidationResult> {
+  const junk = junkAddressReason(email);
+  if (junk) return { ok: false, source: "mx", reason: junk };
+
   const mx = await checkEmailDomainMx(email);
   if (!mx.ok) return { ok: false, source: "mx", reason: mx.reason };
 

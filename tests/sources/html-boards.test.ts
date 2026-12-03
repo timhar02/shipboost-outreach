@@ -55,6 +55,15 @@ describe("readCards", () => {
   });
 });
 
+describe("paid labels", () => {
+  it("does not treat LiftOff's \"Boosted\" label as a paid launch", () => {
+    const html = `<div class="card"><span>Boosted</span><a href="/p/stickpicker">StickPicker</a></div>
+      <div class="card"><span>★ Featured</span><a href="/p/brewpage">BrewPage</a></div>`;
+    const cards = readCards(load(html), { kind: "LIFTOFF", host: "lift-off.sh", productPath: "p" });
+    expect(cards.map((c) => [c.slug, c.paid])).toEqual([["stickpicker", false], ["brewpage", true]]);
+  });
+});
+
 describe("pickWebsite / readListingPage", () => {
   it("picks the external host linked most often, not ads, socials or AI links", () => {
     const $ = load(LISTING("https://riseme.ai/?ref=launchnest&via=launchnest"));

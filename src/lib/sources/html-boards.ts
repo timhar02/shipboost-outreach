@@ -4,7 +4,9 @@ import type { LaunchSource, RawLaunch } from "./types";
 import { cleanExternalUrl, cleanText, isRelevantLaunch } from "./filters";
 
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/130";
-const PAID_LABEL = /^(⭐|★|👑|🔥|💎)?\s*(premium|featured|sponsored|promoted|boosted|premium launch)\s*(⭐|★)?$/i;
+// "Boosted" is left out: LiftOff shows it on most free launches (10 of 14 on
+// its homepage on 2026-12-03), which marked almost every LiftOff founder paid.
+const PAID_LABEL = /^(⭐|★|👑|🔥|💎)?\s*(premium|featured|sponsored|promoted|premium launch)\s*(⭐|★)?$/i;
 const MAX_LAUNCHES = 40;
 const PRODUCT_PAGE_CONCURRENCY = 6;
 

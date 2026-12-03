@@ -13,7 +13,9 @@ const PAID_ANGLES: Angle[] = [
   {
     key: "out-v5-paid-after-spot",
     subject: "{{product_name}} after {{board}}",
-    body: `<p>Saw {{product_name}} took a featured launch on {{board}} {{launch_when}}.</p>
+    // State only what the board shows: some boards list products their founders
+    // never submitted, so never claim the founder paid.
+    body: `<p>Saw {{product_name}} featured on {{board}} {{launch_when}}.</p>
 <p>Launch traffic usually lasts a day or two. What keeps sending people later is a page that shows up when your buyers search for what you do.</p>
 <p>For each Premium launch I research those searches and write a full article around them on the ShipBoost blog. For ${PRICE}, paid once, {{product_name}} gets one, a launch week you pick, and a permanent listing linking to {{website_domain}}.</p>
 <p>Want me to write one for {{product_name}}?</p>`,
@@ -21,7 +23,7 @@ const PAID_ANGLES: Angle[] = [
   {
     key: "out-v5-paid-price",
     subject: `a ${PRICE} article for {{product_name}}`,
-    body: `<p>You paid for a featured spot on {{board}} for {{product_name}}, so you know how launch spots work. Most cost $30 to $50 for a week near the top.</p>
+    body: `<p>Saw {{product_name}} featured on {{board}} {{launch_when}}. Featured spots on launch boards usually cost $30 to $50 for a week near the top.</p>
 <p>ShipBoost Premium is ${PRICE}, paid once. It includes a full article about {{product_name}} on our blog, written around keywords your buyers search, that stays up after the week ends, and a permanent link to {{website_domain}}.</p>
 <p>Would that be useful for {{product_name}}?</p>`,
   },
