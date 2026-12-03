@@ -45,6 +45,25 @@ describe("refresh pending offer", () => {
     expect(updated.bodyText).toContain('Not useful? Reply "no"');
   });
 
+  it("moves a v5 paid-angle draft to a launch angle once the paid flag is cleared", () => {
+    const paid = refreshDraft({
+      ...draft,
+      templateKey: "out-v4-subject-chatgpt-noname",
+      contact: { ...draft.contact, launch: { ...draft.contact.launch, raw: { featured: true }, source: { kind: "LIFTOFF" } } },
+    }, "Tim", "46");
+    expect(paidLaunchTemplates.map((t) => t.key)).toContain(paid.templateKey);
+
+    const corrected = refreshDraft({
+      ...draft,
+      templateKey: paid.templateKey,
+      body: paid.bodyHtml,
+      subject: paid.subject,
+      contact: { ...draft.contact, launch: { ...draft.contact.launch, raw: { featured: false }, source: { kind: "LIFTOFF" } } },
+    }, "Tim", "46");
+    expect(paidLaunchTemplates.map((t) => t.key)).not.toContain(corrected.templateKey);
+    expect(corrected.bodyText).not.toMatch(/featured on/);
+  });
+
   it("gives founders who paid for a launch elsewhere the paid angle, naming the board", () => {
     const updated = refreshDraft({
       ...draft,

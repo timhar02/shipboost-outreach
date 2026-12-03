@@ -6,8 +6,11 @@ import { launchWhen, renderTemplate, type RenderVars, type Rendered } from "./re
 import { selectTemplate } from "./select";
 import { sourceLabel } from "@/lib/sources/source-url";
 
-// First touches written before v5 move to the v5 angle that fits the prospect.
+// First touches written before v5 move to the v5 angle that fits the prospect;
+// v5 ones are re-picked too, so a corrected paid-launch flag changes the angle.
+// The pick is a stable hash of the domain, so re-running is idempotent.
 const LEGACY_FIRST_TOUCH = /^out-(?:v[234]-)?(?:02-direct-question|04-mechanic-first|11-ai-visibility|12-positioning|subject-[a-z]+)-noname$/;
+const V5_FIRST_TOUCH = /^out-v5-/;
 
 export type RefreshableDraft = {
   templateKey: string;
@@ -36,7 +39,7 @@ export function refreshDraft(
   const pool = firstTouch ? templates : followUpTemplates;
   const nextKey = draft.templateKey.replace(/^fu-(?:v\d+-)?/, "fu-v2-");
   let template = pool.find((item) => item.key === draft.templateKey || item.key === nextKey);
-  if (firstTouch && LEGACY_FIRST_TOUCH.test(draft.templateKey)) {
+  if (firstTouch && (LEGACY_FIRST_TOUCH.test(draft.templateKey) || V5_FIRST_TOUCH.test(draft.templateKey))) {
     const launchRaw = draft.contact.launch.raw as { premiumListing?: unknown; featured?: unknown } | null | undefined;
     const paidLaunch = launchRaw?.premiumListing === true || launchRaw?.featured === true;
     template = selectTemplate(draft.contact.domain, templatesFor({ paidLaunch, hasName: Boolean(draft.contact.name) }));
